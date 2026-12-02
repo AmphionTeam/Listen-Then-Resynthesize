@@ -1,7 +1,7 @@
 # Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning
 
 [![arXiv Paper](https://img.shields.io/badge/arXiv_Paper-coming_soon-b31b1b)](#)
-[![Model](https://img.shields.io/badge/Model-Hugging_Face-FFD21E?logo=huggingface&logoColor=black)](#)
+[![Model](https://img.shields.io/badge/Model-Hugging_Face-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/eelx/LTR-STSE)
 [![Demo Page](https://img.shields.io/badge/Demo-Page-8A2BE2)](https://asd5152306.github.io/LTR-TSE-Demo/)
 
 ## Overview
@@ -36,7 +36,13 @@ pip install qwen-tts==0.1.1 --no-deps
 
 ## Checkpoints
 
-Download the checkpoint from [Hugging Face](#) into `checkpoints/`:
+Download the checkpoint from [Hugging Face](https://huggingface.co/eelx/LTR-STSE) into `checkpoints/`:
+
+```bash
+hf download eelx/LTR-STSE --local-dir checkpoints
+```
+
+It holds:
 
 | File | Content |
 |---|---|
@@ -183,7 +189,7 @@ Coming soon.
 
 ## License
 
-The code in this repository is released under the [MIT License](LICENSE). The model weights are released separately
-with their own license, stated on the model page. The pretrained base models Qwen3-ASR-0.6B and
+The code in this repository is released under the [MIT License](LICENSE). The model weights are released under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The pretrained base models Qwen3-ASR-0.6B and
 Qwen3-TTS-12Hz-0.6B-Base are licensed under Apache-2.0. The WER reference transcripts in `evaluation/data` are derived
 from [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0).
