@@ -158,10 +158,12 @@ python evaluation/evaluate.py --est outputs/560ms --testset data/libri2mix_test 
 | NISQA | NISQA v2 overall MOS |
 | SpeechBERT | SpeechBERTScore precision with HuBERT-base layer 11, against the clean target |
 | dWER | Whisper-large-v3 transcript of the output against that of the clean target |
-| WER | Whisper-large-v3 transcript of the output against the ground-truth words inside the mixture ([evaluation/data/libri2mix_test_wer_ref.json](evaluation/data/libri2mix_test_wer_ref.json)) |
+| WER | Whisper-large-v3 transcript of the output against the ground-truth transcript inside the mixture ([evaluation/data/libri2mix_test_wer_ref.json](evaluation/data/libri2mix_test_wer_ref.json), see below) |
 | SIM | speaker similarity to the clean target with WavLM-base-plus-sv and WeSpeaker ResNet221-LM |
 
-Transcripts are normalized with Whisper's English text normalizer, and dWER and WER are computed over the whole test
+The WER reference is built from the LibriSpeech test-clean transcripts: Qwen3-ForcedAligner gives word-level
+timestamps for each target utterance, and the words that end within the mixture are kept, since Libri2Mix min mode
+truncates the sources to the shorter one. Transcripts are normalized with Whisper's English text normalizer, and dWER and WER are computed over the whole test
 set. Results of the released checkpoint, as reported in the paper (small differences may arise from floating-point
 rounding on other GPUs or software versions):
 
@@ -178,3 +180,10 @@ rounding on other GPUs or software versions):
 ## Citation
 
 Coming soon.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE). The model weights are released separately
+with their own license, stated on the model page. The pretrained base models Qwen3-ASR-0.6B and
+Qwen3-TTS-12Hz-0.6B-Base are licensed under Apache-2.0. The WER reference transcripts in `evaluation/data` are derived
+from [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0).
