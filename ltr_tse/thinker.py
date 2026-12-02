@@ -1,13 +1,11 @@
 """Thinker: an enrollment-conditioned streaming speech recognizer initialized from Qwen3-ASR-0.6B.
 
-The mixture arrives in chunks of C audio tokens (one token = 80 ms); C = None means offline. Everything computed for
-chunk c uses audio up to the end of chunk c plus L lookahead tokens of the next chunk, so the chunk size is
-(C + L) x 80 ms.
+The mixture arrives in chunks of C audio tokens (one token = 80 ms). Everything computed for chunk c uses audio up to
+the end of chunk c plus L lookahead tokens of the next chunk, so the chunk size is (C + L) x 80 ms.
   - log-mel: Whisper features, with the "max - 8" floor taken over the running (causal) maximum.
   - convolutional front-end: per chunk, on [16 mel frames of left context | chunk | L lookahead tokens].
-  - encoder: [enrollment | mixture] in one sequence. A mixture token attends to the enrollment, its own chunk and all
-    earlier chunks. With lookahead, chunk c also gets a copy R_c of the first L tokens of chunk c+1 that only chunk c
-    attends to, so every encoder output equals that of a chunk-wise streaming encoder.
+  - encoder: a mixture token attends to the enrollment, its own chunk and all earlier chunks; the lookahead tokens of
+    chunk c are seen only by chunk c (see model.py).
   - LLM: after a prompt holding the enrollment tokens, the audio tokens of each chunk are followed by that chunk's
     text and an end-of-chunk token <eoc>.
 Features for the talker: the encoder output and LLM layer `llm_layer` at the mixture positions.
@@ -35,7 +33,6 @@ class StreamThinker(nn.Module):
         self.register_buffer("window", torch.hann_window(fe.n_fft), persistent=False)
         self.n_fft, self.hop = fe.n_fft, fe.hop_length
         self.llm_layer = llm_layer
-        self.look = 0  # lookahead tokens per chunk (streaming only)
         at = self.thinker.audio_tower
         at.enr_seg = nn.Parameter(torch.zeros(at.config.d_model))  # enrollment segment vector
         t = lambda s: self.tok(s, add_special_tokens=False)["input_ids"]
@@ -78,47 +75,3 @@ class StreamThinker(nn.Module):
         if not L:
             return hc
         return hc, h[:, t - L:].reshape(B, nC * L, -1)
-
-    def encode(self, mel, T, C, mel_e, Te):
-        """Enrollment-conditioned block-causal encoder -> (mixture (B, Tm, D), enrollment (B, ENR_TOK, D))."""
-        at = self.thinker.audio_tower
-        dev = mel.device
-        Tm = mel.shape[-1] // 8
-        Cc = Tm if C is None or C >= Tm else C
-        L = self.look if Cc < Tm else 0
-        nC = -(-Tm // Cc)
-        hm = self.conv(mel, C, L)
-        if L:
-            hm, hr = hm
-        he = self.conv(mel_e, None)
-        E = ENR_TOK
-        he = F.pad(he, (0, 0, 0, max(0, E - he.shape[1])))[:, :E]
-        pos = at.positional_embedding.positional_embedding.to(hm.dtype)
-        parts = [he + pos[:E] + at.enr_seg.to(hm.dtype), hm + pos[E:E + Tm]]
-        ci = [torch.full((E,), -1, device=dev), torch.arange(Tm, device=dev) // Cc]
-        if L:  # R_c: copies of tokens (c+1)C .. (c+1)C+L-1 at their own positions, chunk id c
-            pr = ((torch.arange(nC, device=dev)[:, None] + 1) * Cc + torch.arange(L, device=dev)[None]).reshape(-1)
-            parts.append(hr + pos[(E + pr).clamp(max=pos.shape[0] - 1)])
-            ci.append(torch.arange(nC, device=dev).repeat_interleave(L))
-        h = torch.cat(parts, 1)
-        ci = torch.cat(ci)
-        B, Ltot = h.shape[:2]
-        isr = torch.arange(Ltot, device=dev) >= E + Tm
-        allow = (~isr[None, :] & (ci[None, :] <= ci[:, None])) | (isr[None, :] & (ci[None, :] == ci[:, None]))
-        ar = torch.arange(Ltot, device=dev)[None]
-        te = torch.tensor([min(t, E) for t in Te], device=dev)[:, None]
-        tm = torch.tensor(T, device=dev)[:, None]
-        valid = (ar < te) | ((ar >= E) & (ar < E + tm))
-        if L:
-            valid = valid | (isr[None] & (torch.cat([torch.zeros(E + Tm, dtype=torch.long, device=dev), pr])[None] < tm))
-        mask = (allow[None] & valid[:, None, :])[:, None]
-        H = at.layers[0].self_attn.num_heads
-        for layer in at.layers:
-            y = layer.self_attn_layer_norm(h)
-            a = layer.self_attn
-            q, k, v = (p(y).view(B, Ltot, H, -1).transpose(1, 2) for p in (a.q_proj, a.k_proj, a.v_proj))
-            o = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
-            h = h + a.out_proj(o.transpose(1, 2).reshape(B, Ltot, -1))
-            h = h + layer.fc2(layer.activation_fn(layer.fc1(layer.final_layer_norm(h))))
-        out = at.proj2(at.act(at.proj1(at.ln_post(h))))
-        return out[:, E:E + Tm], out[:, :E]

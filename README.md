@@ -53,20 +53,14 @@ directories with `--asr` and `--tts`.
 The input is a mixture and an enrollment utterance of the target speaker, both resampled to 16 kHz mono if needed.
 The first 5 s of the enrollment are used. The output is the target speech at 16 kHz with the length of the mixture.
 
-### Offline
-
-```bash
-python infer.py --ckpt checkpoints --mix mixture.wav --enroll enrollment.wav \
-    --chunk-size offline --out outputs/offline.wav
-```
-
 ### Streaming
 
 The mixture is processed in chunks. Each chunk holds `C` new frames of 80 ms, and the thinker additionally reads `L`
 lookahead frames beyond the chunk before it transcribes it. The chunk size is `(C + L) x 80 ms`. After each chunk,
-the thinker emits the chunk's text and the talker generates the chunk's `C` output frames.
+the thinker emits the chunk's text and the talker generates the chunk's `C` output frames, which are decoded to
+speech right away. Only audio that has arrived by the end of the chunk and its lookahead is used.
 
-`--chunk-size` selects one of the settings evaluated in the paper:
+`--chunk-size` selects one of the settings evaluated in the paper; the default is 560 ms.
 
 | `--chunk-size` | 80 | 160 | 400 | 560 | 800 | 2000 | offline |
 |---|---|---|---|---|---|---|---|
@@ -74,23 +68,39 @@ the thinker emits the chunk's text and the talker generates the chunk's `C` outp
 | `L` (lookahead frames) | 0 | 1 | 2 | 2 | 2 | 2 | 0 |
 
 ```bash
-python infer.py --ckpt checkpoints --mix mixture.wav --enroll enrollment.wav \
-    --chunk-size 560 --out outputs/560ms.wav
+python infer.py --ckpt checkpoints --mix mixture.wav --enroll enrollment.wav --out outputs/560ms.wav
 ```
 
 Other settings can be given directly as `--chunk C --lookahead L`. For example, `--chunk 7 --lookahead 0` is a
 560-ms chunk without lookahead. The model has no chunk-size input; the same checkpoint serves every setting.
 
-### Batch inference
+`infer.py` also reports the real-time factor (RTF, computation time divided by audio duration) and the first-packet
+latency (the arrival of the first chunk and its lookahead plus the computation of its speech). On a single NVIDIA
+A800 GPU:
 
-A tab-separated list with one `id`, mixture path and enrollment path per line is decoded in batches of similar
-lengths. The outputs are written to `<out-dir>/<id>.wav`, and the recognized texts to `<out-dir>/text.json`.
+| Chunk size | 80 ms | 160 ms | 400 ms | 560 ms | 800 ms | 2000 ms |
+|---|---|---|---|---|---|---|
+| RTF | 0.676 | 0.666 | 0.426 | 0.378 | 0.350 | 0.318 |
+| First-packet latency (s) | 0.208 | 0.283 | 0.566 | 0.770 | 1.076 | 2.611 |
+
+### Offline
 
 ```bash
-python infer.py --ckpt checkpoints --list list.tsv --out-dir outputs/560ms --chunk-size 560 --batch 32
+python infer.py --ckpt checkpoints --mix mixture.wav --enroll enrollment.wav \
+    --chunk-size offline --out outputs/offline.wav
 ```
 
-`--precision fp32` (the default, TF32 disabled) reproduces the results of the paper; `--precision bf16` is faster.
+### A list of mixtures
+
+A tab-separated list with one `id`, mixture path and enrollment path per line is processed one mixture at a time.
+The outputs are written to `<out-dir>/<id>.wav`, the recognized texts to `<out-dir>/text.json`, and the timing of
+each mixture to `<out-dir>/timing.json`.
+
+```bash
+python infer.py --ckpt checkpoints --list list.tsv --out-dir outputs/560ms --chunk-size 560
+```
+
+Inference runs in fp32 with TF32 disabled, as in the paper; `--precision bf16` is also available.
 
 ### Python
 
@@ -103,8 +113,9 @@ model = StreamingTSE("checkpoints")
 mix, _ = sf.read("mixture.wav", dtype="float32")
 enr, _ = sf.read("enrollment.wav", dtype="float32")
 C, L = CHUNK_PRESETS[560]
-wavs, texts = model.extract([mix], [prepare_enrollment(enr)], chunk=C, lookahead=L)
-sf.write("outputs/560ms.wav", wavs[0], 16000)
+wav, text, timing = model.extract(mix, prepare_enrollment(enr), chunk=C, lookahead=L)
+sf.write("outputs/560ms.wav", wav, 16000)
+print(text, timing["rtf"], timing["first_packet"])
 ```
 
 ## Evaluation
@@ -151,7 +162,8 @@ python evaluation/evaluate.py --est outputs/560ms --testset data/libri2mix_test 
 | SIM | speaker similarity to the clean target with WavLM-base-plus-sv and WeSpeaker ResNet221-LM |
 
 Transcripts are normalized with Whisper's English text normalizer, and dWER and WER are computed over the whole test
-set. Results of the released checkpoint:
+set. Results of the released checkpoint, as reported in the paper (small differences may arise from floating-point
+rounding on other GPUs or software versions):
 
 | Chunk size | SIG | BAK | OVL | NISQA | SpeechBERT | dWER | WER | SIM WavLM | SIM WeSpeaker |
 |---|---|---|---|---|---|---|---|---|---|
