@@ -2,7 +2,7 @@
 
 [![arXiv Paper](https://img.shields.io/badge/arXiv_Paper-coming_soon-b31b1b)](#)
 [![Model](https://img.shields.io/badge/Model-Hugging_Face-FFD21E?logo=huggingface&logoColor=black)](#)
-[![Demo Page](https://img.shields.io/badge/Demo-Page-8A2BE2)](#)
+[![Demo Page](https://img.shields.io/badge/Demo-Page-8A2BE2)](https://asd5152306.github.io/LTR-TSE-Demo/)
 
 ## Overview
 
