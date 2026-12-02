@@ -1,0 +1,17 @@
+# Install PyTorch first (see README), then: pip install -r requirements.txt && pip install qwen-tts==0.1.1 --no-deps
+transformers==4.57.6
+accelerate==1.12.0
+qwen-asr==0.0.6
+einops
+safetensors>=0.7.0
+huggingface-hub>=0.36
+soundfile>=0.13
+numpy
+librosa
+# evaluation
+onnxruntime
+whisper-normalizer==0.1.12
+pandas
+scipy
+pyyaml
+tqdm
