@@ -64,7 +64,7 @@ speech right away. Only audio that has arrived by the end of the chunk and its l
 
 | `--chunk-size` | 80 | 160 | 400 | 560 | 800 | 2000 | offline |
 |---|---|---|---|---|---|---|---|
-| `C` (new frames) | 1 | 1 | 3 | 5 | 8 | 23 | whole utterance |
+| `C` (new frames) | 1 | 1 | 3 | 5 | 8 | 23 | entire input |
 | `L` (lookahead frames) | 0 | 1 | 2 | 2 | 2 | 2 | 0 |
 
 ```bash
