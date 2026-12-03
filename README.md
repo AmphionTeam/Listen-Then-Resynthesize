@@ -11,10 +11,10 @@ Target Speaker Extraction with Target-Aware Semantic Conditioning."**
 
 The system recognizes the target speaker and then resynthesizes their speech:
 
-- **Thinker** (initialized from Qwen3-ASR-0.6B): an enrollment-conditioned streaming speech recognizer. A block-causal
+- **Thinker**: an enrollment-conditioned streaming speech recognizer. A block-causal
   encoder reads the enrollment and the mixture chunks, and the LLM transcribes the target speaker chunk by chunk,
   closing each chunk with an end-of-chunk token.
-- **Talker** (initialized from Qwen3-TTS-12Hz-0.6B-Base): a codec language model that generates the target speech
+- **Talker**: a codec language model that generates the target speech
   frame by frame from three inputs, namely the recognized text, the mixture codec tokens, and target-aware semantic
   features taken from the thinker (its encoder output and LLM layer 14 at each audio position).
 
