@@ -163,13 +163,15 @@ python evaluation/evaluate.py --est outputs/560ms --testset data/libri2mix_test 
 | DNSMOS SIG / BAK / OVL | DNSMOS P.835 |
 | NISQA | NISQA v2 overall MOS |
 | SpeechBERT | SpeechBERTScore precision with HuBERT-base layer 11, against the clean target |
-| dWER | Whisper-large-v3 transcript of the output against that of the clean target |
+| dWER | Whisper-large-v3 transcript of the output against that of the clean target ([evaluation/data/libri2mix_test_dwer_ref.json](evaluation/data/libri2mix_test_dwer_ref.json), see below) |
 | WER | Whisper-large-v3 transcript of the output against the ground-truth transcript inside the mixture ([evaluation/data/libri2mix_test_wer_ref.json](evaluation/data/libri2mix_test_wer_ref.json), see below) |
 | SIM | speaker similarity to the clean target with WavLM-base-plus-sv and WeSpeaker ResNet221-LM |
 
 The WER reference is built from the LibriSpeech test-clean transcripts: Qwen3-ForcedAligner gives word-level
 timestamps for each target utterance, and the words that end within the mixture are kept, since Libri2Mix min mode
-truncates the sources to the shorter one. Transcripts are normalized with Whisper's English text normalizer, and dWER and WER are computed over the whole test
+truncates the sources to the shorter one. The dWER reference holds the Whisper-large-v3 transcripts of the clean
+targets used in the paper, so that dWER does not depend on how the clean targets are decoded on another GPU; pass
+`--dwer-ref none` to transcribe them instead. Transcripts are normalized with Whisper's English text normalizer, and dWER and WER are computed over the whole test
 set. Results of the released checkpoint, as reported in the paper (small differences may arise from floating-point
 rounding on other GPUs or software versions):
 
@@ -191,5 +193,5 @@ Coming soon.
 
 The code in this repository is released under the [MIT License](LICENSE). The model weights are released under
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The pretrained base models Qwen3-ASR-0.6B and
-Qwen3-TTS-12Hz-0.6B-Base are licensed under Apache-2.0. The WER reference transcripts in `evaluation/data` are derived
+Qwen3-TTS-12Hz-0.6B-Base are licensed under Apache-2.0. The WER and dWER reference transcripts in `evaluation/data` are derived
 from [LibriSpeech](https://www.openslr.org/12) (CC BY 4.0).

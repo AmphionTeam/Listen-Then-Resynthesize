@@ -10,6 +10,8 @@ Every metric compares the output <est>/<id>.wav with the clean target <testset>/
   NISQA       NISQA v2 overall MOS (weights/nisqa.tar)
   SpeechBERT  SpeechBERTScore precision, HuBERT-base (facebook/hubert-base-ls960) layer 11
   dWER        Whisper-large-v3 transcript of the output against that of the clean target
+              (evaluation/data/libri2mix_test_dwer_ref.json, the clean-target transcripts used in the paper;
+              --dwer-ref none transcribes the clean targets instead)
   WER         Whisper-large-v3 transcript of the output against the ground-truth words that end inside the mixture
               (evaluation/data/libri2mix_test_wer_ref.json)
   SIM         WavLM-base-plus-sv cosine similarity; WeSpeaker ResNet221-LM cosine similarity mapped to (cos + 1) / 2
@@ -114,6 +116,8 @@ def main():
     ap.add_argument("--wavlm", default="microsoft/wavlm-base-plus-sv")
     ap.add_argument("--hubert", default="facebook/hubert-base-ls960")
     ap.add_argument("--wer-ref", default=os.path.join(HERE, "data", "libri2mix_test_wer_ref.json"))
+    ap.add_argument("--dwer-ref", default=os.path.join(HERE, "data", "libri2mix_test_dwer_ref.json"),
+                    help="Whisper-large-v3 transcripts of the clean targets; 'none' transcribes them")
     ap.add_argument("--workers", type=int, default=16, help="CPU processes for DNSMOS and WeSpeaker")
     args = ap.parse_args()
 
@@ -131,6 +135,7 @@ def main():
     est = lambda t: os.path.join(args.est, f"{t}.wav")
     ref = lambda t: os.path.join(args.testset, "s1", f"{t}.wav")
     gt = json.load(open(args.wer_ref))
+    dref = None if args.dwer_ref.lower() == "none" else json.load(open(args.dwer_ref))
     dev = torch.device("cuda")
     t0 = time.time()
     pool = get_context("spawn").Pool(args.workers, initializer=cpu_init, initargs=(args.dnsmos, wesp_path))
@@ -150,7 +155,8 @@ def main():
 
     for k in range(0, len(ids), 16):
         c = ids[k:k + 16]
-        for t, h_ref, h_est in zip(c, transcribe([load(ref(t)) for t in c]), transcribe([load(est(t)) for t in c])):
+        h_refs = [dref[t] for t in c] if dref is not None else transcribe([load(ref(t)) for t in c])
+        for t, h_ref, h_est in zip(c, h_refs, transcribe([load(est(t)) for t in c])):
             e1, n1 = edit_counts(norm, h_ref, h_est)
             e2, n2 = edit_counts(norm, gt[t], h_est)
             per[t].update({"hyp": h_est, "err_d": e1, "nref_d": n1, "err": e2, "nref": n2})
