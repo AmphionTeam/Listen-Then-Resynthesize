@@ -1,6 +1,6 @@
 # Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning
 
-[![arXiv Paper](https://img.shields.io/badge/arXiv_Paper-coming_soon-b31b1b)](#)
+[![arXiv Paper](https://img.shields.io/badge/arXiv-2612.05293-b31b1b)](https://arxiv.org/abs/2612.05293)
 [![Model](https://img.shields.io/badge/Model-Hugging_Face-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/eelx/LTR-STSE)
 [![Demo Page](https://img.shields.io/badge/Demo-Page-8A2BE2)](https://eelx0110.github.io/LTR-TSE-Demo/)
 
@@ -187,7 +187,17 @@ rounding on other GPUs or software versions):
 
 ## Citation
 
-Coming soon.
+```bibtex
+@misc{li2026listenresynthesizestreamingtarget,
+      title={Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning},
+      author={Xu Li and Yanglin Zhang and Mingdong Yu and Zhizheng Wu},
+      year={2026},
+      eprint={2612.05293},
+      archivePrefix={arXiv},
+      primaryClass={eess.AS},
+      url={https://arxiv.org/abs/2612.05293},
+}
+```
 
 ## License
 
